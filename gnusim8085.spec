@@ -1,102 +1,48 @@
-Name: gnusim8085
-Summary: Graphical Intel 8085 simulator, assembler and debugger
-Version: 1.3.7
-Release: 4
-License: GPLv2+
-Group: Development/Other
-Source:  http://launchpad.net/gnusim8085/trunk/%version/+download/%name-%version.tar.gz
-URL: https://launchpad.net/gnusim8085
-BuildRequires:	autoconf
+Name:		gnusim8085
+Version:	1.4.1
+Release:	1
+Summary:	Graphical Intel 8085 simulator, assembler and debugger
+License:	GPL-2.0-or-later
+Group:		Development/Other
+URL:		https://github.com/GNUSim8085/GNUSim8085
+Source0:	https://github.com/GNUSim8085/GNUSim8085/archive/refs/tags/%{version}.tar.gz#/gnusim8085-%{version}.tar.gz
+
+BuildSystem:	autotools
 BuildRequires:	automake
-BuildRequires:	libtool-base
-BuildRequires:	slibtool
-BuildRequires:	make
-BuildRequires: pkgconfig(gtk+-2.0) >= 2.12.0
-BuildRequires: pkgconfig(gtksourceview-2.0) >= 2.2.0
-BuildRequires: desktop-file-utils
+BuildRequires:	gettext
+BuildRequires:	pkgconfig(gio-2.0)
+BuildRequires:	pkgconfig(gtk+-3.0)
+BuildRequires:	pkgconfig(gtksourceview-3.0)
+BuildRequires:	/usr/bin/markdown
 
 %description
-GNUSim8085 is a graphical simulator plus assembler with debugger for
-the Intel 8085 microprocessor.  It is written using GNOME libs.  It
-can also run on several window managers.
+GNUSim8085 is a graphical simulator, assembler, and debugger for the
+Intel 8085 microprocessor. 1.4.1 ports the interface to GTK 3 and adds
+an AppStream metainfo file. New translations cover Dutch, Japanese,
+Lithuanian, Marathi, Russian, and Thai.
 
 %prep
-%setup -q
+%autosetup -n GNUSim8085-%{version} -p1
+# automake 1.20 dropped these probes. AC_PROG_CC covers them.
+sed -i \
+	-e '/AM_PROG_CC_STDC/d' \
+	-e '/AM_PROG_CC_C_O/d' \
+	-e '/AC_HEADER_STDC/d' \
+	-e '/AC_ISC_POSIX/d' \
+	configure.ac
+# Out-of-tree make does not expand a literal glob prerequisite.
+sed -i 's/^images = \*\.png/images = $(wildcard $(srcdir)\/*.png)/' doc/help/Makefile.am
+sed -i 's|^gnusim8085_example_DATA = examples/\*|gnusim8085_example_DATA = $(wildcard $(srcdir)/examples/*)|' doc/Makefile.am
+autoreconf -fi
 
-%build
-%configure2_5x
-%make
+%install -a
+cp README.md ChangeLog COPYING %{buildroot}%{_docdir}/%{name}/
 
-%install
-rm -fr %{buildroot}
-%makeinstall_std
-
-desktop-file-install --vendor='' \
-	--dir %buildroot%_datadir/applications \
-	--add-category='GTK;GNOME;Development;Debugger' \
-	%buildroot%_datadir/applications/GNUSim8085.desktop
-
-%find_lang %name
-
-# doc files are holding by rpm itself
-rm -fr %buildroot%_datadir/doc/*
-
-%if %mdkversion < 200900
-%post
-%update_menus
-%endif
-
-%if %mdkversion < 200900
-%postun
-%clean_menus
-%endif
-
-%files -f %name.lang
-%defattr(-,root,root)
-%doc README TODO NEWS AUTHORS ABOUT-NLS
-%doc doc/*.txt doc/examples/*
-%{_bindir}/*
-%{_datadir}/%name
-%{_datadir}/applications/*.desktop
-%{_mandir}/man1/*
-%{_iconsdir}/*/*/*/*
-
-%clean
-rm -rf %{buildroot}
-
-
-%changelog
-* Wed May 18 2011 Funda Wang <fwang@mandriva.org> 1.3.7-1mdv2011.0
-+ Revision: 676054
-- new version 1.3.7
-
-* Tue Aug 03 2010 Funda Wang <fwang@mandriva.org> 1.3.6-1mdv2011.0
-+ Revision: 565284
-- New version 1.3.6
-
-* Fri Sep 11 2009 Thierry Vignaud <tv@mandriva.org> 1.3.5-2mdv2010.1
-+ Revision: 437797
-- rebuild
-
-* Wed Mar 18 2009 Funda Wang <fwang@mandriva.org> 1.3.5-1mdv2009.1
-+ Revision: 357118
-- New version 1.3.5
-
-* Thu Jul 24 2008 Thierry Vignaud <tv@mandriva.org> 1.3.2-3mdv2009.0
-+ Revision: 246506
-- rebuild
-- kill re-definition of %%buildroot on Pixel's request
-
-  + Pixel <pixel@mandriva.com>
-    - rpm filetriggers deprecates update_menus/update_scrollkeeper/update_mime_database/update_icon_cache/update_desktop_database/post_install_gconf_schemas
-
-  + Olivier Blin <oblin@mandriva.com>
-    - restore BuildRoot
-
-* Sun Oct 28 2007 Funda Wang <fwang@mandriva.org> 1.3.2-1mdv2008.1
-+ Revision: 102847
-- install correct dekstop file
-- fix file list
-- First package
-- Created package structure for gnusim8085.
-
+%files -f %{name}.lang
+%{_bindir}/gnusim8085
+%{_datadir}/%{name}
+%{_datadir}/applications/GNUSim8085.desktop
+%{_datadir}/metainfo/gnusim8085.appdata.xml
+%{_mandir}/man1/gnusim8085.1*
+%{_iconsdir}/hicolor/scalable/apps/gnusim8085.svg
+%{_docdir}/%{name}
